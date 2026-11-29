@@ -259,7 +259,10 @@ async function loadPublications() {
       <p><strong>Description:</strong> ${escapeHTML(issue.description || "No description")}</p>
       <p><strong>Status:</strong> <span class="status">${escapeHTML(issue.status)}</span></p>
       <button type="button" class="view-pdf" data-id="${escapeHTML(issue.id)}">View PDF</button>
-      <button type="button" class="download-pdf secondary" data-id="${escapeHTML(issue.id)}">Download PDF</button>
+<button type="button" class="download-pdf secondary" data-id="${escapeHTML(issue.id)}">Download PDF</button>
+<button type="button" class="publish-toggle" data-id="${escapeHTML(issue.id)}">
+  ${issue.status === "published" ? "Unpublish" : "Publish"}
+</button>
     </article>
   `).join("");
 }
@@ -390,9 +393,19 @@ uploadForm.addEventListener("submit", async event => {
 issuesList.addEventListener("click", event => {
   const viewButton = event.target.closest(".view-pdf");
   const downloadButton = event.target.closest(".download-pdf");
+  const publishButton = event.target.closest(".publish-toggle");
 
-  if (viewButton) openPdf(viewButton.dataset.id, false);
-  if (downloadButton) openPdf(downloadButton.dataset.id, true);
+  if (viewButton) {
+    openPdf(viewButton.dataset.id, false);
+  }
+
+  if (downloadButton) {
+    openPdf(downloadButton.dataset.id, true);
+  }
+
+  if (publishButton) {
+    togglePublication(publishButton.dataset.id);
+  }
 });
 
 (async function initialize() {
