@@ -304,7 +304,55 @@ async function openPdf(issueId, download) {
   }
 }
 
-uploadForm.addEventListener("submit", async event => {
+async function togglePublication(issueId) {
+  try {
+    const { data: userData, error: userError } =
+      await client.auth.getUser();
+
+    if (userError || !userData.user) {
+      throw userError || new Error("Please log in again.");
+    }
+
+    const { data: issue, error: issueError } = await client
+      .from("publications")
+      .select("id, status")
+      .eq("id", issueId)
+      .single();
+
+    if (issueError || !issue) {
+      throw issueError || new Error("Publication not found.");
+    }
+
+    const isPublishing = issue.status !== "published";
+
+    const { error: updateError } = await client
+      .from("publications")
+      .update({
+        status: isPublishing ? "published" : "draft",
+        published_by: isPublishing ? userData.user.id : null,
+        published_at: isPublishing ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", issueId);
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    await loadPublications();
+
+    alert(
+      isPublishing
+        ? "Newspaper published successfully!"
+        : "Newspaper unpublished successfully!"
+    );
+
+  } catch (error) {
+    console.error("Publication status update failed:", error);
+    alert("Could not update publication status: " + error.message);
+  }
+}
+  uploadForm.addEventListener("submit", async event => {
   event.preventDefault();
   clearMessage(uploadMessage);
 
