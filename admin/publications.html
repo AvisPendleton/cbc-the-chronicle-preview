@@ -1,367 +1,411 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Newspaper Issues | CBC The Chronicle</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js"></script>
 
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
+      padding: 32px 20px;
       font-family: Arial, sans-serif;
-      background: #f4f5f7;
+      background: #f5f6f8;
       color: #222;
     }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
     header {
-      background: #182b45;
-      color: white;
-      padding: 22px 7%;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
     }
-    header h1 { font-size: 20px; margin: 0; }
-    header a { color: white; text-decoration: none; font-size: 14px; }
-    main { max-width: 1050px; margin: 40px auto; padding: 0 22px; }
-    .page-heading { margin-bottom: 28px; }
-    .page-heading h2 { color: #182b45; margin-bottom: 8px; }
-    .page-heading p { color: #666; line-height: 1.5; }
+
+    h1 { margin: 0; font-size: 28px; }
+
     .panel {
       background: white;
-      padding: 28px;
-      border-radius: 9px;
-      border: 1px solid #e5e7eb;
-      margin-bottom: 25px;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
     }
-    .panel h3 { margin-top: 0; color: #182b45; }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
+
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: 600;
     }
-    .field { display: flex; flex-direction: column; gap: 8px; }
-    .full-width { grid-column: 1 / -1; }
-    label { font-size: 14px; font-weight: bold; }
+
     input, textarea {
       width: 100%;
-      padding: 12px;
+      padding: 11px;
       border: 1px solid #ccc;
-      border-radius: 5px;
+      border-radius: 6px;
       font: inherit;
     }
-    textarea { min-height: 110px; resize: vertical; }
-    input[type="file"] { background: #fafafa; }
-    .button {
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    button, .button {
       display: inline-block;
-      padding: 12px 20px;
-      background: #182b45;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 6px;
+      background: #263b59;
       color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
       text-decoration: none;
-      font-size: 14px;
+      cursor: pointer;
+      font: inherit;
+      margin: 8px 6px 0 0;
     }
-    .button:disabled { opacity: .6; cursor: not-allowed; }
-    .button.secondary { background: #e9edf2; color: #182b45; }
-    .actions { display: flex; gap: 12px; margin-top: 22px; }
-    .notice {
-      background: #f0f4f8;
-      border-left: 4px solid #182b45;
-      padding: 14px;
-      color: #555;
-      font-size: 14px;
-      line-height: 1.5;
-      margin-top: 20px;
+
+    button.secondary, .button.secondary {
+      background: #687386;
     }
-    .notice.error {
-      background: #fff1f0;
-      border-left-color: #b42318;
-      color: #8a1c13;
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
     }
-    .issue-list { display: grid; gap: 14px; }
-    .issue-item {
-      border: 1px solid #e5e7eb;
-      border-radius: 7px;
-      padding: 17px;
+
+    .issue {
+      border: 1px solid #e1e4e8;
+      padding: 18px;
+      border-radius: 9px;
+      margin-top: 14px;
     }
-    .issue-item h4 { margin: 0 0 8px; color: #182b45; }
-    .issue-meta { color: #666; font-size: 13px; line-height: 1.6; }
+
+    .issue h3 { margin: 0 0 8px; }
+
     .status {
       display: inline-block;
-      margin-top: 10px;
       padding: 4px 9px;
       border-radius: 20px;
-      background: #eef2f6;
-      color: #344054;
+      background: #fff1cf;
+      color: #815600;
       font-size: 12px;
-      text-transform: capitalize;
+      font-weight: bold;
     }
-    .empty-state { text-align: center; padding: 35px 15px; color: #777; }
-    @media (max-width: 650px) {
-      .form-grid { grid-template-columns: 1fr; }
-      .full-width { grid-column: auto; }
-      header { gap: 16px; }
+
+    .message {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 6px;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    .success {
+      display: block;
+      background: #e7f5eb;
+      color: #216638;
+    }
+
+    .error {
+      display: block;
+      background: #fdeaea;
+      color: #9b2525;
+    }
+
+    .muted { color: #687386; }
+
+    @media (max-width: 600px) {
+      body { padding: 20px 12px; }
+      .panel { padding: 18px; }
     }
   </style>
 </head>
 
 <body>
+<div class="container">
+
   <header>
-    <h1>CBC The Chronicle | Admin</h1>
-    <a href="dashboard.html">← Back to Dashboard</a>
+    <h1>Newspaper Issues</h1>
+    <a class="button secondary" href="dashboard.html">Back to Dashboard</a>
   </header>
 
-  <main>
-    <section class="page-heading">
-      <h2>Newspaper Issues</h2>
-      <p>Upload, organize and manage newspaper editions.</p>
-    </section>
+  <section class="panel">
+    <h2>Add a Newspaper Issue</h2>
 
-    <section class="panel">
-      <h3>Add a Newspaper Issue</h3>
+    <form id="upload-form">
+      <label for="title">Publication Title</label>
+      <input id="title" type="text" required>
 
-      <form id="publication-form">
-        <div class="form-grid">
-          <div class="field full-width">
-            <label for="title">Publication Title</label>
-            <input type="text" id="title" placeholder="e.g. The Chronicle — Winter Edition" required>
-          </div>
+      <label for="issue-number">Issue Number</label>
+      <input id="issue-number" type="text" required>
 
-          <div class="field">
-            <label for="issue-number">Issue Number</label>
-            <input type="text" id="issue-number" placeholder="e.g. Issue 01" required>
-          </div>
+      <label for="published-date">Publication Date</label>
+      <input id="published-date" type="date">
 
-          <div class="field">
-            <label for="published-date">Publication Date</label>
-            <input type="date" id="published-date" required>
-          </div>
+      <label for="description">Description</label>
+      <textarea id="description"></textarea>
 
-          <div class="field full-width">
-            <label for="description">Description</label>
-            <textarea id="description" placeholder="Write a short introduction to this issue..."></textarea>
-          </div>
+      <label for="pdf-file">Newspaper PDF (Maximum 25 MB)</label>
+      <input id="pdf-file" type="file" accept=".pdf,application/pdf" required>
 
-          <div class="field full-width">
-            <label for="pdf-file">Newspaper PDF</label>
-            <input type="file" id="pdf-file" accept=".pdf,application/pdf" required>
-            <small>PDF only. Maximum file size: 25 MB.</small>
-          </div>
-        </div>
+      <button id="upload-button" type="submit">Upload as Draft</button>
+      <button class="secondary" type="reset">Clear Form</button>
+    </form>
 
-        <div class="actions">
-          <button class="button" id="upload-button" type="submit">Upload as Draft</button>
-          <button class="button secondary" type="reset">Clear Form</button>
-        </div>
-      </form>
+    <div id="upload-message" class="message"></div>
+  </section>
 
-      <div class="notice" id="form-message" role="status">
-        New uploads are saved as drafts. They will not be visible to readers until a later publishing step.
-      </div>
-    </section>
+  <section class="panel">
+    <h2>Existing Newspaper Issues</h2>
+    <div id="issues-list" class="muted">Loading newspaper issues...</div>
+    <div id="list-message" class="message"></div>
+  </section>
 
-    <section class="panel">
-      <h3>Existing Newspaper Issues</h3>
-      <div id="issue-list" class="empty-state">Loading publication records...</div>
-    </section>
-  </main>
+</div>
 
-  <script>
-    const client = window.cbcSupabase;
-    const form = document.getElementById("publication-form");
-    const uploadButton = document.getElementById("upload-button");
-    const formMessage = document.getElementById("form-message");
-    const issueList = document.getElementById("issue-list");
+<script>
+const client = window.cbcSupabase;
+const BUCKET = "newspapers";
+const LINK_EXPIRY = 60;
 
-    function showMessage(message, isError) {
-      formMessage.textContent = message;
-      formMessage.classList.toggle("error", Boolean(isError));
+const uploadForm = document.getElementById("upload-form");
+const uploadMessage = document.getElementById("upload-message");
+const uploadButton = document.getElementById("upload-button");
+const issuesList = document.getElementById("issues-list");
+const listMessage = document.getElementById("list-message");
+
+function showMessage(element, message, type) {
+  element.textContent = message;
+  element.className = "message " + type;
+}
+
+function clearMessage(element) {
+  element.textContent = "";
+  element.className = "message";
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+async function checkAdmin() {
+  if (!client) {
+    throw new Error("Supabase client could not be initialized.");
+  }
+
+  const { data: { user }, error: userError } = await client.auth.getUser();
+
+  if (userError || !user) {
+    window.location.href = "login.html";
+    return null;
+  }
+
+  const { data, error } = await client.rpc("has_role", {
+    _role: "admin"
+  });
+
+  if (error || !data) {
+    await client.auth.signOut();
+    window.location.href = "login.html";
+    return null;
+  }
+
+  return user;
+}
+
+async function loadPublications() {
+  clearMessage(listMessage);
+  issuesList.textContent = "Loading newspaper issues...";
+
+  const { data, error } = await client
+    .from("publications")
+    .select("id, title, issue_number, publication_date, description, status, created_at, pdf_path")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    issuesList.textContent = "Could not load newspaper issues.";
+    showMessage(listMessage, error.message, "error");
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    issuesList.textContent = "No newspaper issues have been added yet.";
+    return;
+  }
+
+  issuesList.innerHTML = data.map(issue => `
+    <article class="issue">
+      <h3>${escapeHTML(issue.title)}</h3>
+      <p><strong>Issue Number:</strong> ${escapeHTML(issue.issue_number)}</p>
+      <p><strong>Publication Date:</strong> ${escapeHTML(issue.publication_date || "Not specified")}</p>
+      <p><strong>Description:</strong> ${escapeHTML(issue.description || "No description")}</p>
+      <p><strong>Status:</strong> <span class="status">${escapeHTML(issue.status)}</span></p>
+      <button type="button" class="view-pdf" data-id="${escapeHTML(issue.id)}">View PDF</button>
+      <button type="button" class="download-pdf secondary" data-id="${escapeHTML(issue.id)}">Download PDF</button>
+    </article>
+  `).join("");
+}
+
+async function openPdf(issueId, download) {
+  const buttons = document.querySelectorAll(
+    `[data-id="${CSS.escape(issueId)}"]`
+  );
+
+  buttons.forEach(button => button.disabled = true);
+
+  try {
+    const { data: issue, error: issueError } = await client
+      .from("publications")
+      .select("pdf_path, title")
+      .eq("id", issueId)
+      .single();
+
+    if (issueError || !issue || !issue.pdf_path) {
+      throw issueError || new Error("PDF file path was not found.");
     }
 
-    function makeSlug(value) {
-      return value.normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-    }
-
-    function addTextElement(parent, tagName, className, text) {
-      const element = document.createElement(tagName);
-      if (className) element.className = className;
-      element.textContent = text || "";
-      parent.appendChild(element);
-      return element;
-    }
-
-    async function loadPublications() {
-      const { data, error } = await client.from("publications")
-        .select("id, title, issue_number, publication_date, description, status, created_at")
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        issueList.className = "empty-state";
-        issueList.textContent = "Could not load publication records: " + error.message;
-        return;
-      }
-
-      if (!data || data.length === 0) {
-        issueList.className = "empty-state";
-        issueList.textContent = "No publication records yet. Upload your first issue above.";
-        return;
-      }
-
-      issueList.className = "issue-list";
-      issueList.replaceChildren();
-
-      data.forEach(function (publication) {
-        const item = document.createElement("article");
-        item.className = "issue-item";
-
-        addTextElement(item, "h4", "", publication.title);
-        addTextElement(item, "div", "issue-meta",
-          "Issue: " + publication.issue_number +
-          " | Publication date: " + (publication.publication_date || "Not set"));
-
-        if (publication.description) {
-          addTextElement(item, "p", "issue-meta", publication.description);
-        }
-
-        addTextElement(item, "span", "status", publication.status || "draft");
-        issueList.appendChild(item);
+    const { data, error } = await client.storage
+      .from(BUCKET)
+      .createSignedUrl(issue.pdf_path, LINK_EXPIRY, {
+        download: download ? `${issue.title}.pdf` : false
       });
+
+    if (error || !data?.signedUrl) {
+      throw error || new Error("Could not create a secure PDF link.");
     }
 
-    async function checkAdmin() {
-      if (!client) {
-        window.location.replace("login.html");
-        return false;
-      }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
 
-      const { data, error } = await client.auth.getUser();
+  } catch (error) {
+    alert("PDF access failed: " + error.message);
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+}
 
-      if (error || !data.user) {
-        window.location.replace("login.html");
-        return false;
-      }
+uploadForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage(uploadMessage);
 
-      const { data: isAdmin, error: roleError } = await client.rpc("has_role", {
-        _role: "admin"
+  const title = document.getElementById("title").value.trim();
+  const issueNumber = document.getElementById("issue-number").value.trim();
+  const publicationDate = document.getElementById("published-date").value || null;
+  const description = document.getElementById("description").value.trim();
+  const file = document.getElementById("pdf-file").files[0];
+
+  if (!file) {
+    showMessage(uploadMessage, "Please select a PDF file.", "error");
+    return;
+  }
+
+  if (file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")) {
+    showMessage(uploadMessage, "Please select a PDF file.", "error");
+    return;
+  }
+
+  if (file.size > 25 * 1024 * 1024) {
+    showMessage(uploadMessage, "The PDF must be smaller than 25 MB.", "error");
+    return;
+  }
+
+  uploadButton.disabled = true;
+  uploadButton.textContent = "Uploading...";
+
+  let uploadedPath = null;
+
+  try {
+    const { data: { user }, error: userError } = await client.auth.getUser();
+
+    if (userError || !user) {
+      throw new Error("Your session has expired. Please log in again.");
+    }
+
+    uploadedPath = `${user.id}/${crypto.randomUUID()}.pdf`;
+
+    const { error: uploadError } = await client.storage
+      .from(BUCKET)
+      .upload(uploadedPath, file, {
+        contentType: "application/pdf",
+        upsert: false
       });
 
-      if (roleError || isAdmin !== true) {
-        await client.auth.signOut();
-        window.location.replace("login.html");
-        return false;
-      }
+    if (uploadError) throw uploadError;
 
-      return true;
+    const slugBase = `${issueNumber}-${title}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    const { error: insertError } = await client
+      .from("publications")
+      .insert({
+        title,
+        issue_number: issueNumber,
+        slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`,
+        publication_date: publicationDate,
+        description,
+        pdf_path: uploadedPath,
+        status: "draft",
+        featured: false,
+        created_by: user.id
+      });
+
+    if (insertError) {
+      await client.storage.from(BUCKET).remove([uploadedPath]);
+      uploadedPath = null;
+      throw insertError;
     }
 
-    form.addEventListener("submit", async function (event) {
-      event.preventDefault();
+    uploadForm.reset();
+    showMessage(uploadMessage, "Newspaper issue uploaded successfully as a draft.", "success");
+    await loadPublications();
 
-      const title = document.getElementById("title").value.trim();
-      const issueNumber = document.getElementById("issue-number").value.trim();
-      const publicationDate = document.getElementById("published-date").value;
-      const description = document.getElementById("description").value.trim();
-      const file = document.getElementById("pdf-file").files[0];
+  } catch (error) {
+    showMessage(uploadMessage, "Upload failed: " + error.message, "error");
+  } finally {
+    uploadButton.disabled = false;
+    uploadButton.textContent = "Upload as Draft";
+  }
+});
 
-      if (!file) {
-        showMessage("Please choose a PDF file first.", true);
-        return;
-      }
+issuesList.addEventListener("click", event => {
+  const viewButton = event.target.closest(".view-pdf");
+  const downloadButton = event.target.closest(".download-pdf");
 
-      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        showMessage("The selected file does not appear to be a PDF.", true);
-        return;
-      }
+  if (viewButton) openPdf(viewButton.dataset.id, false);
+  if (downloadButton) openPdf(downloadButton.dataset.id, true);
+});
 
-      if (file.size > 25 * 1024 * 1024) {
-        showMessage("This PDF is larger than 25 MB. Please choose a smaller file.", true);
-        return;
-      }
+(async function initialize() {
+  try {
+    const user = await checkAdmin();
+    if (!user) return;
+    await loadPublications();
+  } catch (error) {
+    issuesList.textContent = "Could not initialize the page.";
+    showMessage(listMessage, error.message, "error");
+  }
+})();
+</script>
 
-      uploadButton.disabled = true;
-      uploadButton.textContent = "Uploading...";
-      showMessage("Uploading the PDF and saving the draft. Please keep this page open...", false);
-
-      let uploadedPath = null;
-
-      try {
-        const { data: userData, error: userError } = await client.auth.getUser();
-
-        if (userError || !userData.user) {
-          throw new Error("Your login session has expired. Please sign in again.");
-        }
-
-        const user = userData.user;
-        const filePath = user.id + "/" + crypto.randomUUID() + ".pdf";
-        uploadedPath = filePath;
-
-        const { error: storageError } = await client.storage
-          .from("newspapers")
-          .upload(filePath, file, {
-            cacheControl: "3600",
-            upsert: false,
-            contentType: "application/pdf"
-          });
-
-        if (storageError) throw storageError;
-
-        const publicationRecord = {
-          id: crypto.randomUUID(),
-          title: title,
-          issue_number: issueNumber,
-          slug: (makeSlug(issueNumber + "-" + title) || "newspaper-issue") + "-" + crypto.randomUUID().slice(0, 8),
-          publication_date: publicationDate,
-          description: description || null,
-          pdf_path: filePath,
-          status: "draft",
-          featured: false,
-          created_by: user.id
-        };
-
-        const { error: insertError } = await client
-          .from("publications")
-          .insert(publicationRecord);
-
-        if (insertError) {
-          await client.storage.from("newspapers").remove([filePath]);
-          uploadedPath = null;
-          throw insertError;
-        }
-
-        uploadedPath = null;
-        form.reset();
-
-        showMessage("Success! The PDF has been uploaded and the issue has been saved as a draft.", false);
-        await loadPublications();
-
-      } catch (error) {
-        if (uploadedPath) {
-          await client.storage.from("newspapers").remove([uploadedPath]);
-        }
-
-        showMessage("Upload failed: " + (error.message || "An unexpected error occurred."), true);
-
-      } finally {
-        uploadButton.disabled = false;
-        uploadButton.textContent = "Upload as Draft";
-      }
-    });
-
-    checkAdmin().then(function (allowed) {
-      if (allowed) loadPublications();
-    });
-  </script>
 </body>
 </html>
-
