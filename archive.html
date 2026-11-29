@@ -26,6 +26,16 @@
       padding: 22px;
     }
     .newspaper-card h3 { margin: 8px 0; }
+    .newspaper-cover {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: #f2f2f2;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
     .newspaper-card p { line-height: 1.6; }
     .newspaper-card .kicker {
       color: #687386;
@@ -160,7 +170,7 @@
 
       const { data: issues, error } = await client
         .from("publications")
-        .select("id, title, issue_number, publication_date, description, pdf_path")
+        .select("id, title, issue_number, publication_date, description, pdf_path, cover_path")
         .eq("status", "published")
         .order("publication_date", { ascending: false });
 
@@ -188,6 +198,19 @@
             .createSignedUrl(issue.pdf_path, 300, {
               download: `${issue.title}.pdf`
             });
+          let coverUrl = null;
+
+if (issue.cover_path) {
+  const { data: coverData, error: coverError } = await client.storage
+    .from("newspapers")
+    .createSignedUrl(issue.cover_path, 300);
+
+  if (coverError) {
+    console.error("Could not load newspaper cover:", coverError);
+  } else {
+    coverUrl = coverData?.signedUrl || null;
+  }
+}
 
           if (viewError || downloadError ||
               !viewData?.signedUrl || !downloadData?.signedUrl) {
@@ -197,6 +220,14 @@
 
           return `
             <article class="newspaper-card">
+            ${coverUrl ? `
+  <img
+    class="newspaper-cover"
+    src="${escapeHTML(coverUrl)}"
+    alt="Cover of ${escapeHTML(issue.title)}"
+    loading="lazy"
+  >
+` : ""}
               <div class="kicker">
                 Issue ${escapeHTML(issue.issue_number || "—")}
                 · ${formatDate(issue.publication_date)}
