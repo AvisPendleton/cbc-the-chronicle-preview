@@ -1,1 +1,177 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="CBC The Chronicle — a student publication for stories, perspectives and ideas."><title>Meet Our Team | CBC The Chronicle</title><link rel="stylesheet" href="assets/style.css"></head><body><div class="topline"><div class="wrap"><span>The Student Newspaper</span><span>Stories · Perspectives · Ideas</span></div></div><header class="mast wrap"><div class="mast-row"><a class="brand" href="index.html"><h1>CBC The Chronicle</h1><p class="tagline">Stories, perspectives &amp; ideas.</p></a><div class="edition">Student-led publication<br>Est. 2026</div></div></header><nav aria-label="Main navigation"><div class="wrap"><a href="index.html">Home</a><a href="highlights.html">Latest Highlights</a><a href="submit.html">Submit</a><a href="faq.html">FAQ</a><a href="about.html">About</a><a href="team.html" aria-current="page">Meet Our Team</a><a href="archive.html">Archive</a><a href="corrections.html">Corrections</a></div></nav><main><section class="block"><div class="wrap"><div class="eyebrow">The people behind the paper</div><h2 class="page-title">Meet Our Team</h2><p class="lede">A student editorial team bringing reporting, editing, design and curiosity together. Team biographies and portraits are added by authorized editors.</p><div id="team" class="grid three" style="margin-top:25px"><div class="empty">Our editorial team profiles will be published here soon.</div></div><div class="note">Team members may choose a short professional bio and a portrait they have permission to publish. Do not upload private or identifying information without the person's consent.</div></div></section><script>fetch('data/team.json').then(r=>r.json()).then(items=>{const el=document.getElementById('team');if(!items.length)return;el.innerHTML=items.map(p=>`<article class="person">${p.photo?`<img src="${p.photo}" alt="Portrait of ${p.name}">`:'<div style="aspect-ratio:4/3;background:#e8e7df;margin-bottom:14px"></div>'}<h3>${p.name}</h3><div class="role">${p.role||'Editorial team'}</div><p>${p.bio||''}</p></article>`).join('')}).catch(()=>{});</script></main><footer><div class="wrap"><span>© 2026 CBC The Chronicle</span><div class="footer-links"><a href="about.html">Editorial policy</a><a href="faq.html">FAQ</a><a href="corrections.html">Corrections</a></div><span>Stories · Perspectives · Ideas</span></div></footer></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Meet the editorial team of CBC The Chronicle.">
+  <title>Meet Our Team | CBC The Chronicle</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<body>
+  <div class="topline">
+    <div class="wrap">
+      <span>The Student Newspaper</span>
+      <span>Stories · Perspectives · Ideas</span>
+    </div>
+  </div>
+
+  <header class="mast wrap">
+    <div class="mast-row">
+      <a class="brand" href="index.html">
+        <h1>CBC The Chronicle</h1>
+        <p class="tagline">Stories, perspectives &amp; ideas.</p>
+      </a>
+      <div class="edition">
+        Student-led publication<br>Est. 2026
+      </div>
+    </div>
+  </header>
+
+  <nav aria-label="Main navigation">
+    <div class="wrap">
+      <a href="index.html">Home</a>
+      <a href="highlights.html">Latest Highlights</a>
+      <a href="submit.html">Submit</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+      <a href="team.html" aria-current="page">Meet Our Team</a>
+      <a href="archive.html">Archive</a>
+      <a href="corrections.html">Corrections</a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="block">
+      <div class="wrap">
+        <div class="eyebrow">The people behind the paper</div>
+        <h2 class="page-title">Meet Our Team</h2>
+
+        <p class="lede">
+          A student editorial team bringing reporting, editing,
+          design and curiosity together.
+        </p>
+
+        <div id="team" class="grid three" style="margin-top:25px">
+          <div class="empty">Loading our editorial team...</div>
+        </div>
+
+        <div class="note">
+          Team members may choose a short professional bio and a portrait
+          they have permission to publish.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 CBC The Chronicle</span>
+      <div class="footer-links">
+        <a href="about.html">Editorial policy</a>
+        <a href="faq.html">FAQ</a>
+        <a href="corrections.html">Corrections</a>
+      </div>
+      <span>Stories · Perspectives · Ideas</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase-client.js"></script>
+
+  <script>
+    const client = window.cbcSupabase;
+    const teamContainer = document.getElementById("team");
+
+    function showMessage(message) {
+      teamContainer.replaceChildren();
+
+      const box = document.createElement("div");
+      box.className = "empty";
+      box.textContent = message;
+
+      teamContainer.appendChild(box);
+    }
+
+    function createMemberCard(member) {
+      const card = document.createElement("article");
+      card.className = "person";
+
+      if (member.photo_path) {
+        const image = document.createElement("img");
+        image.alt = "Portrait of " + member.name;
+        image.loading = "lazy";
+        image.src = client.storage
+          .from("team-photos")
+          .getPublicUrl(member.photo_path).data.publicUrl;
+
+        image.addEventListener("error", () => {
+          image.remove();
+        });
+
+        card.appendChild(image);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.style.aspectRatio = "4 / 3";
+        placeholder.style.background = "#e8e7df";
+        placeholder.style.marginBottom = "14px";
+        card.appendChild(placeholder);
+      }
+
+      const name = document.createElement("h3");
+      name.textContent = member.name;
+
+      const position = document.createElement("div");
+      position.className = "role";
+      position.textContent = member.position || "Editorial Team";
+
+      card.append(name, position);
+
+      if (member.biography) {
+        const biography = document.createElement("p");
+        biography.textContent = member.biography;
+        card.appendChild(biography);
+      }
+
+      return card;
+    }
+
+    async function loadTeam() {
+      if (!client) {
+        showMessage("The team directory is temporarily unavailable.");
+        return;
+      }
+
+      try {
+        const { data, error } = await client
+          .from("team_members")
+          .select("id, name, position, biography, photo_path, display_order")
+          .eq("is_visible", true)
+          .order("display_order", { ascending: true });
+
+        if (error) throw error;
+
+        teamContainer.replaceChildren();
+
+        if (!data || data.length === 0) {
+          showMessage("Our editorial team profiles will be published here soon.");
+          return;
+        }
+
+        data.forEach(member => {
+          teamContainer.appendChild(createMemberCard(member));
+        });
+
+      } catch (error) {
+        console.error("Could not load editorial team:", error);
+        showMessage(
+          "Our editorial team is temporarily unavailable. Please check back soon."
+        );
+      }
+    }
+
+    loadTeam();
+  </script>
+</body>
+</html>
