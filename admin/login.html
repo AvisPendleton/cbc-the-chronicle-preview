@@ -1,98 +1,45 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Editor Login | CBC The Chronicle</title>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js"></script>
-
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f4f5f7;
-      font-family: Arial, sans-serif;
-      color: #222;
+      margin: 0; min-height: 100vh; display: flex; align-items: center;
+      justify-content: center; background: #f4f5f7;
+      font-family: Arial, sans-serif; color: #222;
     }
-
     .login-box {
-      width: 90%;
-      max-width: 420px;
-      padding: 38px;
-      background: white;
-      border-radius: 10px;
-      box-shadow: 0 5px 25px rgba(0,0,0,0.07);
+      width: 90%; max-width: 420px; padding: 38px; background: white;
+      border-radius: 10px; box-shadow: 0 5px 25px rgba(0,0,0,0.07);
     }
-
-    h1 {
-      color: #182b45;
-      font-size: 24px;
-      margin-bottom: 8px;
-    }
-
-    .subtitle {
-      color: #777;
-      margin-bottom: 28px;
-    }
-
-    label {
-      display: block;
-      margin: 17px 0 7px;
-      font-weight: bold;
-      font-size: 14px;
-    }
-
+    h1 { color: #182b45; font-size: 24px; margin-bottom: 8px; }
+    .subtitle { color: #777; margin-bottom: 28px; }
+    label { display: block; margin: 17px 0 7px; font-weight: bold; font-size: 14px; }
     input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      font-size: 15px;
+      width: 100%; padding: 12px; border: 1px solid #ccc;
+      border-radius: 5px; font-size: 15px;
     }
-
     button {
-      width: 100%;
-      margin-top: 24px;
-      padding: 13px;
-      border: none;
-      border-radius: 5px;
-      background: #182b45;
-      color: white;
-      font-size: 15px;
-      cursor: pointer;
+      width: 100%; margin-top: 24px; padding: 13px; border: none;
+      border-radius: 5px; background: #182b45; color: white;
+      font-size: 15px; cursor: pointer;
     }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: wait;
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .forgot {
+      display: block; margin-top: 14px; text-align: right;
+      color: #345477; font-size: 13px; text-decoration: none;
     }
-
-    #message {
-      margin-top: 18px;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .footer {
-      margin-top: 28px;
-      color: #888;
-      font-size: 12px;
-      text-align: center;
-    }
+    .forgot:hover { text-decoration: underline; }
+    #message { margin-top: 18px; font-size: 14px; line-height: 1.5; }
+    .footer { margin-top: 28px; color: #888; font-size: 12px; text-align: center; }
   </style>
 </head>
-
 <body>
   <main class="login-box">
     <h1>CBC The Chronicle</h1>
@@ -100,40 +47,59 @@
 
     <form id="login-form">
       <label for="email">Email Address</label>
-      <input
-        id="email"
-        type="email"
-        required
-        autocomplete="username"
-      >
+      <input id="email" type="email" required autocomplete="username">
 
       <label for="password">Password</label>
-      <input
-        id="password"
-        type="password"
-        required
-        autocomplete="current-password"
-      >
+      <input id="password" type="password" required autocomplete="current-password">
 
       <button id="login-button" type="submit">Sign In</button>
     </form>
 
+    <a class="forgot" href="#" id="forgot-link">Forgot password?</a>
     <p id="message" role="status"></p>
 
-    <div class="footer">
-      CBC The Chronicle · Editorial Office
-    </div>
+    <div class="footer">CBC The Chronicle · Editorial Office</div>
   </main>
 
   <script>
     const form = document.getElementById("login-form");
     const button = document.getElementById("login-button");
     const message = document.getElementById("message");
+    const emailInput = document.getElementById("email");
+    const client = window.cbcSupabase;
+
+    document.getElementById("forgot-link").addEventListener("click", async (event) => {
+      event.preventDefault();
+
+      if (!client) {
+        message.textContent = "System configuration error.";
+        return;
+      }
+
+      const email = emailInput.value.trim();
+
+      if (!email) {
+        message.textContent = "Please enter your email address first.";
+        emailInput.focus();
+        return;
+      }
+
+      message.textContent = "Sending password reset email...";
+
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: "https://raw.githack.com/AvisPendleton/cbc-the-chronicle-preview/cms-development/admin/reset-password.html"
+      });
+
+      if (error) {
+        message.textContent = "Could not send the reset email. Please try again.";
+        return;
+      }
+
+      message.textContent = "If an account exists for this email, a reset link has been sent. Please check your inbox and spam folder.";
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-
-      const client = window.cbcSupabase;
 
       if (!client) {
         message.textContent = "System configuration error.";
@@ -143,7 +109,7 @@
       button.disabled = true;
       message.textContent = "Signing in...";
 
-      const email = document.getElementById("email").value;
+      const email = emailInput.value.trim();
       const password = document.getElementById("password").value;
 
       const { data, error } = await client.auth.signInWithPassword({
@@ -152,32 +118,24 @@
       });
 
       if (error || !data.user) {
-        message.textContent =
-          "Login failed. Please check your email and password.";
+        message.textContent = "Login failed. Please check your email and password.";
         button.disabled = false;
         return;
       }
 
       const { data: isAdmin, error: roleError } =
-        await client.rpc("has_role", {
-          _role: "admin"
-        });
+        await client.rpc("has_role", { _role: "admin" });
 
       if (roleError || isAdmin !== true) {
         await client.auth.signOut();
-
-        message.textContent =
-          "Access denied. Administrator permission is required.";
-
+        message.textContent = "Access denied. Administrator permission is required.";
         button.disabled = false;
         return;
       }
 
       message.textContent = "Login successful. Redirecting...";
-
       window.location.href = "dashboard.html";
     });
   </script>
 </body>
 </html>
-
