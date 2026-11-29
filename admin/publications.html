@@ -154,10 +154,13 @@
       <label for="published-date">Publication Date</label>
       <input id="published-date" type="date">
 
-      <label for="description">Description</label>
-      <textarea id="description"></textarea>
+     <label for="description">Description</label>
+<textarea id="description"></textarea>
 
-      <label for="pdf-file">Newspaper PDF (Maximum 25 MB)</label>
+<label for="cover-file">Newspaper Cover Image (JPG, PNG, or WebP · Maximum 4 MB)</label>
+<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp">
+
+<label for="pdf-file">Newspaper PDF (Maximum 25 MB)</label>
       <input id="pdf-file" type="file" accept=".pdf,application/pdf" required>
 
       <button id="upload-button" type="submit">Upload as Draft</button>
@@ -359,9 +362,24 @@ async function togglePublication(issueId) {
   const title = document.getElementById("title").value.trim();
   const issueNumber = document.getElementById("issue-number").value.trim();
   const publicationDate = document.getElementById("published-date").value || null;
-  const description = document.getElementById("description").value.trim();
-  const file = document.getElementById("pdf-file").files[0];
+ const description = document.getElementById("description").value.trim();
+const coverFile = document.getElementById("cover-file").files[0];
+const file = document.getElementById("pdf-file").files[0];
 
+if (coverFile) {
+  const allowedCoverTypes = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowedCoverTypes.includes(coverFile.type)) {
+    showMessage(uploadMessage, "Please choose a JPG, PNG, or WebP cover image.", "error");
+    return;
+  }
+
+  if (coverFile.size > 4 * 1024 * 1024) {
+    showMessage(uploadMessage, "The cover image must be smaller than 4 MB.", "error");
+    return;
+  }
+}
+   
   if (!file) {
     showMessage(uploadMessage, "Please select a PDF file.", "error");
     return;
@@ -381,7 +399,8 @@ async function togglePublication(issueId) {
   uploadButton.disabled = true;
   uploadButton.textContent = "Uploading...";
 
-  let uploadedPath = null;
+ let uploadedPath = null;
+let uploadedCoverPath = null;
 
   try {
     const { data: { user }, error: userError } = await client.auth.getUser();
@@ -389,6 +408,24 @@ async function togglePublication(issueId) {
     if (userError || !user) {
       throw new Error("Your session has expired. Please log in again.");
     }
+    if (coverFile) {
+  const coverExtension = ({
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  })[coverFile.type];
+
+  uploadedCoverPath = `${user.id}/covers/${crypto.randomUUID()}.${coverExtension}`;
+
+  const { error: coverUploadError } = await client.storage
+    .from(BUCKET)
+    .upload(uploadedCoverPath, coverFile, {
+      contentType: coverFile.type,
+      upsert: false
+    });
+
+  if (coverUploadError) throw coverUploadError;
+}
 
     uploadedPath = `${user.id}/${crypto.randomUUID()}.pdf`;
 
@@ -415,24 +452,40 @@ async function togglePublication(issueId) {
         publication_date: publicationDate,
         description,
         pdf_path: uploadedPath,
+        cover_path: uploadedCoverPath,
         status: "draft",
         featured: false,
         created_by: user.id
       });
 
     if (insertError) {
-      await client.storage.from(BUCKET).remove([uploadedPath]);
-      uploadedPath = null;
-      throw insertError;
-    }
+  const pathsToRemove = [uploadedPath, uploadedCoverPath].filter(Boolean);
 
+  if (pathsToRemove.length) {
+    await client.storage.from(BUCKET).remove(pathsToRemove);
+  }
+
+  uploadedPath = null;
+  uploadedCoverPath = null;
+  throw insertError;
+}
+    
+uploadedPath = null;
+uploadedCoverPath = null;
+    
     uploadForm.reset();
     showMessage(uploadMessage, "Newspaper issue uploaded successfully as a draft.", "success");
     await loadPublications();
 
   } catch (error) {
-    showMessage(uploadMessage, "Upload failed: " + error.message, "error");
-  } finally {
+  const pathsToRemove = [uploadedPath, uploadedCoverPath].filter(Boolean);
+
+  if (pathsToRemove.length) {
+    await client.storage.from(BUCKET).remove(pathsToRemove);
+  }
+
+  showMessage(uploadMessage, "Upload failed: " + error.message, "error");
+} finally {
     uploadButton.disabled = false;
     uploadButton.textContent = "Upload as Draft";
   }
