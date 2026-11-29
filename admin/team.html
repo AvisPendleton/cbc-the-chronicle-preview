@@ -1,0 +1,620 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editorial Team | CBC The Chronicle</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      background: #f5f6f8;
+      color: #252525;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    .subtitle {
+      color: #777;
+      margin: 0;
+    }
+
+    button, .back-link {
+      border: none;
+      border-radius: 7px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .back-link {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .primary {
+      background: #252525;
+      color: white;
+    }
+
+    .secondary {
+      background: #e8e8e8;
+      color: #333;
+    }
+
+    .danger {
+      background: #fbe8e8;
+      color: #a32626;
+    }
+
+    button:hover, .back-link:hover {
+      opacity: .8;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 25px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.04);
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 0 0 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font: inherit;
+      background: white;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .visibility {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+    }
+
+    .visibility input {
+      width: auto;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      margin: 15px 0 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .member {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 20px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .member:last-child {
+      border-bottom: none;
+    }
+
+    .member-info {
+      min-width: 0;
+    }
+
+    .member-info h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .member-info p {
+      color: #666;
+      margin: 5px 0;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .member-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .member-actions button {
+      padding: 9px 12px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      background: #e8f4eb;
+      color: #28643a;
+      margin-top: 5px;
+    }
+
+    .tag.hidden {
+      background: #eee;
+      color: #666;
+    }
+
+    .empty {
+      color: #888;
+      padding: 15px 0;
+    }
+
+    @media (max-width: 650px) {
+      body {
+        padding: 22px 14px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: auto;
+      }
+
+      .member {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <header>
+      <div>
+        <h1>Editorial Team</h1>
+        <p class="subtitle">Manage CBC The Chronicle's editorial profiles.</p>
+      </div>
+
+      <a href="dashboard.html" class="back-link">
+        ← Back to Dashboard
+      </a>
+    </header>
+
+    <section class="panel">
+      <h2 id="formTitle">Add a Team Member</h2>
+
+      <form id="memberForm">
+
+        <div class="form-grid">
+
+          <div class="field">
+            <label for="name">Full Name *</label>
+            <input id="name" type="text" required maxlength="150"
+              placeholder="Enter name">
+          </div>
+
+          <div class="field">
+            <label for="position">Position *</label>
+            <input id="position" type="text" required maxlength="150"
+              placeholder="e.g. Editor-in-Chief">
+          </div>
+
+          <div class="field full">
+            <label for="biography">Biography</label>
+            <textarea id="biography"
+              placeholder="Write a short introduction..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="displayOrder">Display Order</label>
+            <input id="displayOrder" type="number" value="0" min="0">
+          </div>
+
+          <div class="field">
+            <label>Visibility</label>
+            <label class="visibility">
+              <input id="isVisible" type="checkbox" checked>
+              Visible to public
+            </label>
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="primary" id="saveButton">
+            Add Member
+          </button>
+
+          <button type="button" class="secondary"
+            id="cancelButton" hidden>
+            Cancel Edit
+          </button>
+        </div>
+
+        <p class="status" id="formStatus" aria-live="polite"></p>
+
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Existing Team Members</h2>
+
+      <p class="status" id="listStatus" aria-live="polite">
+        Loading team members...
+      </p>
+
+      <div id="memberList"></div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/supabase-client.js"></script>
+
+  <script>
+    const client = window.cbcSupabase;
+
+    const form = document.getElementById("memberForm");
+    const formTitle = document.getElementById("formTitle");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+    const formStatus = document.getElementById("formStatus");
+    const listStatus = document.getElementById("listStatus");
+    const memberList = document.getElementById("memberList");
+
+    let editingId = null;
+    let members = [];
+
+    function showMessage(element, message, isError = false) {
+      element.textContent = message;
+      element.style.color = isError ? "#b3261e" : "#28643a";
+    }
+
+    async function initialize() {
+      if (!client) {
+        showMessage(
+          listStatus,
+          "Supabase could not be initialized. Please check the configuration.",
+          true
+        );
+        return;
+      }
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!sessionData.session) {
+          window.location.href = "login.html";
+          return;
+        }
+
+        const { data: isAdmin, error: roleError } =
+          await client.rpc("has_role", {
+            _role: "admin"
+          });
+
+        if (roleError) throw roleError;
+
+        if (isAdmin !== true) {
+          document.querySelector(".container").innerHTML = `
+            <section class="panel">
+              <h2>Access Denied</h2>
+              <p>Administrator access is required to manage the editorial team.</p>
+              <a href="dashboard.html" class="back-link">
+                Back to Dashboard
+              </a>
+            </section>
+          `;
+          return;
+        }
+
+        await loadMembers();
+
+      } catch (error) {
+        console.error(error);
+
+        showMessage(
+          listStatus,
+          "Unable to verify your account: " + error.message,
+          true
+        );
+      }
+    }
+
+    async function loadMembers() {
+      listStatus.textContent = "Loading team members...";
+
+      const { data, error } = await client
+        .from("team_members")
+        .select("*")
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        showMessage(
+          listStatus,
+          "Could not load team members: " + error.message,
+          true
+        );
+        return;
+      }
+
+      members = data || [];
+      renderMembers();
+    }
+
+    function renderMembers() {
+      memberList.innerHTML = "";
+
+      if (members.length === 0) {
+        listStatus.textContent =
+          "No team members yet. Add your first member using the form above.";
+        return;
+      }
+
+      listStatus.textContent =
+        members.length + " team member(s) found.";
+
+      members.forEach(member => {
+        const card = document.createElement("article");
+        card.className = "member";
+
+        const info = document.createElement("div");
+        info.className = "member-info";
+
+        const name = document.createElement("h3");
+        name.textContent = member.name;
+
+        const position = document.createElement("p");
+        position.textContent = member.position;
+
+        const biography = document.createElement("p");
+        biography.textContent = member.biography || "No biography provided.";
+
+        const order = document.createElement("p");
+        order.textContent = "Display order: " + member.display_order;
+
+        const tag = document.createElement("span");
+        tag.className = member.is_visible ? "tag" : "tag hidden";
+        tag.textContent = member.is_visible ? "Visible" : "Hidden";
+
+        info.append(name, position, biography, order, tag);
+
+        const actions = document.createElement("div");
+        actions.className = "member-actions";
+
+        const editButton = document.createElement("button");
+        editButton.className = "secondary";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => editMember(member.id));
+
+        const toggleButton = document.createElement("button");
+        toggleButton.className = "secondary";
+        toggleButton.textContent = member.is_visible ? "Hide" : "Show";
+        toggleButton.addEventListener("click", () =>
+          toggleVisibility(member)
+        );
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "danger";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () =>
+          deleteMember(member)
+        );
+
+        actions.append(editButton, toggleButton, deleteButton);
+        card.append(info, actions);
+        memberList.appendChild(card);
+      });
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      saveButton.disabled = true;
+      showMessage(formStatus, "Saving...");
+
+      const record = {
+        name: document.getElementById("name").value.trim(),
+        position: document.getElementById("position").value.trim(),
+        biography: document.getElementById("biography").value.trim(),
+        display_order: Number(
+          document.getElementById("displayOrder").value
+        ),
+        is_visible: document.getElementById("isVisible").checked,
+        updated_at: new Date().toISOString()
+      };
+
+      try {
+        let error;
+
+        if (editingId) {
+          ({ error } = await client
+            .from("team_members")
+            .update(record)
+            .eq("id", editingId));
+        } else {
+          ({ error } = await client
+            .from("team_members")
+            .insert(record));
+        }
+
+        if (error) throw error;
+
+        showMessage(
+          formStatus,
+          editingId
+            ? "Team member updated successfully."
+            : "Team member added successfully."
+        );
+
+        resetForm();
+        await loadMembers();
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          formStatus,
+          "Could not save member: " + error.message,
+          true
+        );
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    function editMember(id) {
+      const member = members.find(item => item.id === id);
+      if (!member) return;
+
+      editingId = id;
+
+      document.getElementById("name").value = member.name || "";
+      document.getElementById("position").value = member.position || "";
+      document.getElementById("biography").value = member.biography || "";
+      document.getElementById("displayOrder").value =
+        member.display_order ?? 0;
+      document.getElementById("isVisible").checked =
+        member.is_visible !== false;
+
+      formTitle.textContent = "Edit Team Member";
+      saveButton.textContent = "Save Changes";
+      cancelButton.hidden = false;
+
+      form.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function toggleVisibility(member) {
+      const newValue = !member.is_visible;
+
+      if (!confirm(
+        newValue
+          ? "Make this member visible to the public?"
+          : "Hide this member from the public?"
+      )) return;
+
+      const { error } = await client
+        .from("team_members")
+        .update({
+          is_visible: newValue,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", member.id);
+
+      if (error) {
+        alert("Could not update visibility: " + error.message);
+        return;
+      }
+
+      await loadMembers();
+    }
+
+    async function deleteMember(member) {
+      if (!confirm(
+        "Delete " + member.name + " permanently? This cannot be undone."
+      )) return;
+
+      const { error } = await client
+        .from("team_members")
+        .delete()
+        .eq("id", member.id);
+
+      if (error) {
+        alert("Could not delete member: " + error.message);
+        return;
+      }
+
+      if (editingId === member.id) resetForm();
+
+      showMessage(formStatus, "Team member deleted.");
+      await loadMembers();
+    }
+
+    function resetForm() {
+      form.reset();
+      editingId = null;
+
+      document.getElementById("displayOrder").value = 0;
+      document.getElementById("isVisible").checked = true;
+
+      formTitle.textContent = "Add a Team Member";
+      saveButton.textContent = "Add Member";
+      cancelButton.hidden = true;
+    }
+
+    cancelButton.addEventListener("click", () => {
+      resetForm();
+      formStatus.textContent = "";
+    });
+
+    initialize();
+  </script>
+
+</body>
+</html>
