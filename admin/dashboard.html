@@ -75,6 +75,17 @@
       border-radius: 9px;
       border: 1px solid #e5e7eb;
     }
+    .card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.08);
+}
 
     .card h3 {
       margin-top: 0;
@@ -117,10 +128,10 @@
         <p>Upload and manage newspaper PDF editions.</p>
       </div>
 
-      <div class="card">
-        <h3>Editorial Team</h3>
-        <p>Manage editorial profiles and team information.</p>
-      </div>
+      <a href="publications.html" class="card card-link">
+  <h3>Newspaper Issues</h3>
+  <p>Upload and manage newspaper PDF editions.</p>
+</a>
 
       <div class="card">
         <h3>Editor Accounts</h3>
