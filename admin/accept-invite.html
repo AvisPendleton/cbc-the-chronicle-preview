@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accept Invitation | CBC The Chronicle</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f4f1eb;
+      color: #292929;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      padding: 40px;
+      background: #fff;
+      border: 1px solid #ded8cd;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: normal;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin-bottom: 30px;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 14px;
+      border: none;
+      background: #292929;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .footer {
+      margin-top: 30px;
+      color: #888;
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+    <h1>Welcome to CBC</h1>
+
+    <p class="subtitle">
+      Your editorial team invitation is ready.
+      Please create a password to complete your account setup.
+    </p>
+
+    <form id="passwordForm">
+      <label for="password">New password</label>
+      <input
+        type="password"
+        id="password"
+        minlength="8"
+        autocomplete="new-password"
+        required
+        placeholder="At least 8 characters"
+      >
+
+      <label for="confirmPassword">Confirm password</label>
+      <input
+        type="password"
+        id="confirmPassword"
+        minlength="8"
+        autocomplete="new-password"
+        required
+        placeholder="Enter your password again"
+      >
+
+      <button type="submit" id="submitButton">
+        Set Password
+      </button>
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <p class="footer">
+      CBC The Chronicle · Editorial Administration
+    </p>
+  </main>
+
+  <script src="../assets/js/supabase-client.js"></script>
+
+  <script>
+    const client = window.cbcSupabase;
+
+    const form = document.getElementById("passwordForm");
+    const passwordInput = document.getElementById("password");
+    const confirmInput = document.getElementById("confirmPassword");
+    const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+
+    let ready = false;
+
+    async function initializeInvitation() {
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get("code");
+      const tokenHash = url.searchParams.get("token_hash");
+      const type = url.searchParams.get("type");
+
+      if (code) {
+        const { error } =
+          await client.auth.exchangeCodeForSession(code);
+
+        if (error) {
+          message.textContent =
+            "This invitation link is invalid or expired. Please ask an administrator to send a new invitation.";
+          return;
+        }
+
+      } else if (tokenHash && type === "invite") {
+        const { error } = await client.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: "invite"
+        });
+
+        if (error) {
+          message.textContent =
+            "This invitation link is invalid or expired. Please ask an administrator to send a new invitation.";
+          return;
+        }
+
+      } else {
+        message.textContent =
+          "No valid invitation information was found. Please open the invitation link from your email.";
+        return;
+      }
+
+      const { data, error } = await client.auth.getUser();
+
+      if (error || !data.user) {
+        message.textContent =
+          "Unable to verify your invitation. Please try opening the email link again.";
+        return;
+      }
+
+      ready = true;
+      message.textContent =
+        "Invitation verified. You can now create your password.";
+    }
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      if (!ready) {
+        message.textContent =
+          "Please open a valid invitation link first.";
+        return;
+      }
+
+      const password = passwordInput.value;
+      const confirmPassword = confirmInput.value;
+
+      if (password.length < 8) {
+        message.textContent =
+          "Your password must contain at least 8 characters.";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        message.textContent =
+          "The passwords do not match.";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Saving...";
+
+      const { error } = await client.auth.updateUser({
+        password: password
+      });
+
+      if (error) {
+        message.textContent =
+          "Unable to set your password: " + error.message;
+
+        button.disabled = false;
+        button.textContent = "Set Password";
+        return;
+      }
+
+      message.textContent =
+        "Your password has been created successfully. You can now return to the login page.";
+
+      form.style.display = "none";
+
+      setTimeout(async () => {
+        await client.auth.signOut();
+        window.location.href = "login.html";
+      }, 2500);
+    });
+
+    if (!client) {
+      message.textContent =
+        "The authentication service could not be loaded. Please contact an administrator.";
+    } else {
+      initializeInvitation();
+    }
+  </script>
+
+</body>
+</html>
