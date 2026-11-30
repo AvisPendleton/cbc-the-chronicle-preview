@@ -123,12 +123,28 @@
         return;
       }
 
-      const { data: isAdmin, error: roleError } =
+      const { data: isAdmin, error: adminError } =
         await client.rpc("has_role", { _role: "admin" });
 
-      if (roleError || isAdmin !== true) {
+      if (adminError) {
         await client.auth.signOut();
-        message.textContent = "Access denied. Administrator permission is required.";
+        message.textContent = "Unable to verify your account permissions. Please try again.";
+        button.disabled = false;
+        return;
+      }
+
+      if (isAdmin === true) {
+        message.textContent = "Login successful. Redirecting...";
+        window.location.href = "dashboard.html";
+        return;
+      }
+
+      const { data: isEditor, error: editorError } =
+        await client.rpc("has_role", { _role: "editor" });
+
+      if (editorError || isEditor !== true) {
+        await client.auth.signOut();
+        message.textContent = "Access denied. An active editorial account is required.";
         button.disabled = false;
         return;
       }
