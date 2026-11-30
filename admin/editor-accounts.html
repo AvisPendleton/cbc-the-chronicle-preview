@@ -177,8 +177,8 @@
 
       <div id="recovery-link-container" hidden>
         <p>
-          Password setup link generated.
-          Send this link to the editor using Gmail.
+          Password setup code generated.
+Send this code to the editor using Gmail.
         </p>
 
         <input
@@ -191,7 +191,7 @@
           type="button"
           id="copy-link-button"
         >
-          Copy Link
+          Copy Code
         </button>
       </div>
 
@@ -327,14 +327,16 @@ const copyLinkButton =
           );
         }
 
-if (!data.invitationLink) {
+
+if (!data.emailOtp) {
   throw new Error(
-    "The recovery link was not returned. Please check the Edge Function."
+    "The recovery code was not returned. Please check the Edge Function."
   );
 }
 
-recoveryLinkInput.value = data.invitationLink;
+recoveryLinkInput.value = data.emailOtp;
 recoveryLinkContainer.hidden = false;
+
 
 message.textContent =
   "Success! A password setup link has been generated for " +
@@ -362,13 +364,13 @@ emailInput.value = "";
         );
 
         message.textContent =
-          "Recovery link copied successfully. You can now send it to the editor.";
+          "Recovery code copied successfully. You can now send it to the editor.";
 
       } catch (error) {
         recoveryLinkInput.select();
 
         message.textContent =
-          "Automatic copying failed. Please copy the selected link manually.";
+          "Automatic copying failed. Please copy the selected code manually.";
       }
     });
     initializePage();
