@@ -209,7 +209,7 @@ function escapeHTML(value) {
   })[char]);
 }
 
-async function checkAdmin() {
+async function checkStaff() {
   if (!client) {
     throw new Error("Supabase client could not be initialized.");
   }
@@ -221,17 +221,33 @@ async function checkAdmin() {
     return null;
   }
 
-  const { data, error } = await client.rpc("has_role", {
-    _role: "admin"
-  });
+  const { data: isAdmin, error: adminError } =
+    await client.rpc("has_role", {
+      _role: "admin"
+    });
 
-  if (error || !data) {
-    await client.auth.signOut();
-    window.location.href = "login.html";
-    return null;
+  if (adminError) throw adminError;
+
+  if (isAdmin === true) {
+    window.cbcUserRole = "admin";
+    return user;
   }
 
-  return user;
+  const { data: isEditor, error: editorError } =
+    await client.rpc("has_role", {
+      _role: "editor"
+    });
+
+  if (editorError) throw editorError;
+
+  if (isEditor === true) {
+    window.cbcUserRole = "editor";
+    return user;
+  }
+
+  await client.auth.signOut();
+  window.location.href = "login.html";
+  return null;
 }
 
 async function loadPublications() {
@@ -263,9 +279,13 @@ async function loadPublications() {
       <p><strong>Status:</strong> <span class="status">${escapeHTML(issue.status)}</span></p>
       <button type="button" class="view-pdf" data-id="${escapeHTML(issue.id)}">View PDF</button>
 <button type="button" class="download-pdf secondary" data-id="${escapeHTML(issue.id)}">Download PDF</button>
-<button type="button" class="publish-toggle" data-id="${escapeHTML(issue.id)}">
-  ${issue.status === "published" ? "Unpublish" : "Publish"}
-</button>
+${window.cbcUserRole === "admin" ? `
+${window.cbcUserRole === "admin" ? `
+  <button type="button" class="publish-toggle" data-id="${escapeHTML(issue.id)}">
+    ${issue.status === "published" ? "Unpublish" : "Publish"}
+  </button>
+` : ""}
+` : ""}
     </article>
   `).join("");
 }
@@ -511,7 +531,7 @@ issuesList.addEventListener("click", event => {
 
 (async function initialize() {
   try {
-    const user = await checkAdmin();
+    const user = await checkStaff();
     if (!user) return;
     await loadPublications();
   } catch (error) {
