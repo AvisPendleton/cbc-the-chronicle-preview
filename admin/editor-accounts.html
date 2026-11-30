@@ -170,19 +170,39 @@
         >
 
         <button type="submit" id="inviteButton">
-          Send Invitation
+          Generate Password Link
         </button>
 
       </form>
+
+      <div id="recovery-link-container" hidden>
+        <p>
+          Password setup link generated.
+          Send this link to the editor using Gmail.
+        </p>
+
+        <input
+          type="text"
+          id="recovery-link"
+          readonly
+        >
+
+        <button
+          type="button"
+          id="copy-link-button"
+        >
+          Copy Link
+        </button>
+      </div>
 
       <p id="message" role="status" aria-live="polite"></p>
 
       <p id="access-error"></p>
 
       <div class="note">
-        New editors will receive an invitation email.
-        They can use the invitation link to set their password
-        and complete their account setup.
+        Existing editors can receive a password setup link.
+        Copy the generated link and send it directly to the
+        intended editor using email.
       </div>
 
     </section>
@@ -197,6 +217,14 @@
     const inviteButton = document.getElementById("inviteButton");
     const message = document.getElementById("message");
     const accessError = document.getElementById("access-error");
+    const recoveryLinkContainer =
+  document.getElementById("recovery-link-container");
+
+const recoveryLinkInput =
+  document.getElementById("recovery-link");
+
+const copyLinkButton =
+  document.getElementById("copy-link-button");
 
     let administratorVerified = false;
 
@@ -263,7 +291,7 @@
       }
 
       inviteButton.disabled = true;
-      inviteButton.textContent = "Sending...";
+      inviteButton.textContent = "Generating...";
       message.textContent = "";
 
       try {
@@ -299,11 +327,20 @@
           );
         }
 
-        message.textContent =
-          "Success! An invitation has been sent to " +
-          email + ".";
+if (!data.invitationLink) {
+  throw new Error(
+    "The recovery link was not returned. Please check the Edge Function."
+  );
+}
 
-        emailInput.value = "";
+recoveryLinkInput.value = data.invitationLink;
+recoveryLinkContainer.hidden = false;
+
+message.textContent =
+  "Success! A password setup link has been generated for " +
+  email + ". Copy the link below and send it to the editor.";
+
+emailInput.value = "";
 
       } catch (error) {
 
@@ -313,12 +350,27 @@
       } finally {
 
         inviteButton.disabled = false;
-        inviteButton.textContent = "Send Invitation";
+        inviteButton.textContent = "Generate Password Link";
 
       }
 
     });
+    copyLinkButton.addEventListener("click", async function() {
+      try {
+        await navigator.clipboard.writeText(
+          recoveryLinkInput.value
+        );
 
+        message.textContent =
+          "Recovery link copied successfully. You can now send it to the editor.";
+
+      } catch (error) {
+        recoveryLinkInput.select();
+
+        message.textContent =
+          "Automatic copying failed. Please copy the selected link manually.";
+      }
+    });
     initializePage();
   </script>
 
