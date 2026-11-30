@@ -162,21 +162,42 @@
         return;
       }
 
-      const { data: isAdmin, error: roleError } =
-        await client.rpc("has_role", {
-          _role: "admin"
-        });
+      const { data: isAdmin, error: adminError } =
+        await client.rpc("has_role", { _role: "admin" });
 
-      if (roleError || isAdmin !== true) {
+      if (adminError) {
         document.getElementById("error").textContent =
-          "Access denied. Administrator permission required.";
-
-        await client.auth.signOut();
-        setTimeout(() => {
-          window.location.replace("login.html");
-        }, 2000);
+          "Unable to verify your account permissions.";
         return;
       }
+
+      let roleLabel = "Administrator";
+
+      if (isAdmin !== true) {
+        const { data: isEditor, error: editorError } =
+          await client.rpc("has_role", { _role: "editor" });
+
+        if (editorError || isEditor !== true) {
+          document.getElementById("error").textContent =
+            "Access denied. An active editorial account is required.";
+
+          await client.auth.signOut();
+          setTimeout(() => {
+            window.location.replace("login.html");
+          }, 2000);
+          return;
+        }
+
+        roleLabel = "Editor";
+        document.getElementById("team-card").style.display = "none";
+        document.getElementById("accounts-card").style.display = "none";
+      }
+
+      document.getElementById("welcome-message").textContent =
+        "Welcome, " + data.user.email;
+
+      document.getElementById("status").textContent =
+        "Account verified · " + roleLabel + " access granted";
 
       document.getElementById("welcome-message").textContent =
         "Welcome, " + data.user.email;
