@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor Accounts | CBC The Chronicle</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/supabase-client.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f5f7;
+      color: #222;
+    }
+
+    header {
+      background: #182b45;
+      color: white;
+      padding: 22px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 {
+      font-size: 21px;
+      margin: 0;
+    }
+
+    header a {
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 45px auto;
+      padding: 0 22px;
+    }
+
+    .card {
+      background: white;
+      padding: 32px;
+      border-radius: 9px;
+      border: 1px solid #e5e7eb;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #182b45;
+    }
+
+    .description {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 15px;
+    }
+
+    input:focus {
+      outline: 2px solid #8ba4c4;
+      border-color: #182b45;
+    }
+
+    button {
+      margin-top: 18px;
+      padding: 13px 22px;
+      border: none;
+      border-radius: 5px;
+      background: #182b45;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 22px;
+      line-height: 1.6;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 22px;
+      color: #182b45;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .note {
+      margin-top: 28px;
+      padding: 15px;
+      background: #f4f5f7;
+      border-radius: 5px;
+      color: #666;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    #access-error {
+      color: #b42318;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>CBC The Chronicle | Admin</h1>
+    <a href="dashboard.html">Back to Dashboard</a>
+  </header>
+
+  <main>
+
+    <a class="back-link" href="dashboard.html">
+      ← Back to Dashboard
+    </a>
+
+    <section class="card">
+
+      <h2>Editor Accounts</h2>
+
+      <p class="description">
+        Invite new members of the editorial team to access
+        the CBC administration system.
+      </p>
+
+      <form id="inviteForm">
+
+        <label for="email">Editor Email Address</label>
+
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="editor@example.com"
+          autocomplete="email"
+          required
+        >
+
+        <button type="submit" id="inviteButton">
+          Send Invitation
+        </button>
+
+      </form>
+
+      <p id="message" role="status" aria-live="polite"></p>
+
+      <p id="access-error"></p>
+
+      <div class="note">
+        New editors will receive an invitation email.
+        They can use the invitation link to set their password
+        and complete their account setup.
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const client = window.cbcSupabase;
+
+    const form = document.getElementById("inviteForm");
+    const emailInput = document.getElementById("email");
+    const inviteButton = document.getElementById("inviteButton");
+    const message = document.getElementById("message");
+    const accessError = document.getElementById("access-error");
+
+    let administratorVerified = false;
+
+    // Verify administrator access before displaying the form
+    async function initializePage() {
+
+      if (!client) {
+        accessError.textContent =
+          "Supabase configuration could not be loaded.";
+        form.style.display = "none";
+        return;
+      }
+
+      const { data, error } = await client.auth.getUser();
+
+      if (error || !data.user) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      const { data: isAdmin, error: roleError } =
+        await client.rpc("has_role", {
+          _role: "admin"
+        });
+
+      if (roleError || isAdmin !== true) {
+        accessError.textContent =
+          "Access denied. Administrator permission is required.";
+
+        form.style.display = "none";
+
+        await client.auth.signOut();
+
+        setTimeout(() => {
+          window.location.replace("login.html");
+        }, 2000);
+
+        return;
+      }
+
+      administratorVerified = true;
+
+      message.textContent =
+        "Administrator access verified. You can invite editors.";
+    }
+
+    // Send an invitation through the Edge Function
+    form.addEventListener("submit", async function(event) {
+
+      event.preventDefault();
+
+      if (!administratorVerified) {
+        message.textContent =
+          "Administrator verification is required.";
+        return;
+      }
+
+      const email = emailInput.value.trim().toLowerCase();
+
+      if (!email) {
+        message.textContent =
+          "Please enter an email address.";
+        return;
+      }
+
+      inviteButton.disabled = true;
+      inviteButton.textContent = "Sending...";
+      message.textContent = "";
+
+      try {
+
+        const { data, error } =
+          await client.functions.invoke("invite-editor", {
+            body: {
+              email: email
+            }
+          });
+
+        if (error) {
+          let errorMessage = error.message;
+
+          try {
+            const details = await error.context.json();
+
+            errorMessage =
+              details.error ||
+              details.message ||
+              errorMessage;
+
+          } catch {
+            // Keep the original error message
+          }
+
+          throw new Error(errorMessage);
+        }
+
+        if (!data || data.success !== true) {
+          throw new Error(
+            data?.error || "The invitation could not be completed."
+          );
+        }
+
+        message.textContent =
+          "Success! An invitation has been sent to " +
+          email + ".";
+
+        emailInput.value = "";
+
+      } catch (error) {
+
+        message.textContent =
+          "Invitation failed: " + error.message;
+
+      } finally {
+
+        inviteButton.disabled = false;
+        inviteButton.textContent = "Send Invitation";
+
+      }
+
+    });
+
+    initializePage();
+  </script>
+
+</body>
+</html>
