@@ -169,9 +169,13 @@
           required
         >
 
-        <button type="submit" id="inviteButton">
-          Generate Password Link
-        </button>
+        <button type="submit" id="inviteButton" name="action" value="invite">
+  Invite New Editor
+</button>
+
+<button type="submit" id="recoveryButton" name="action" value="recovery">
+  Generate Password Reset Code
+</button>
 
       </form>
 
@@ -215,6 +219,7 @@ Send this code to the editor using Gmail.
     const form = document.getElementById("inviteForm");
     const emailInput = document.getElementById("email");
     const inviteButton = document.getElementById("inviteButton");
+    const recoveryButton = document.getElementById("recoveryButton");
     const message = document.getElementById("message");
     const accessError = document.getElementById("access-error");
     const recoveryLinkContainer =
@@ -272,91 +277,109 @@ const copyLinkButton =
     }
 
     // Send an invitation through the Edge Function
-    form.addEventListener("submit", async function(event) {
 
-      event.preventDefault();
+form.addEventListener("submit", async function(event) {
 
-      if (!administratorVerified) {
-        message.textContent =
-          "Administrator verification is required.";
-        return;
-      }
+  event.preventDefault();
 
-      const email = emailInput.value.trim().toLowerCase();
+  if (!administratorVerified) {
+    message.textContent =
+      "Administrator verification is required.";
+    return;
+  }
 
-      if (!email) {
-        message.textContent =
-          "Please enter an email address.";
-        return;
-      }
+  const email = emailInput.value.trim().toLowerCase();
+  const action = event.submitter?.value || "recovery";
 
-      inviteButton.disabled = true;
-      inviteButton.textContent = "Generating...";
-      message.textContent = "";
+  if (!email) {
+    message.textContent =
+      "Please enter an email address.";
+    return;
+  }
+
+  inviteButton.disabled = true;
+  recoveryButton.disabled = true;
+
+  if (action === "invite") {
+    inviteButton.textContent = "Generating...";
+  } else {
+    recoveryButton.textContent = "Generating...";
+  }
+
+  message.textContent = "";
+
+  try {
+
+    const { data, error } =
+      await client.functions.invoke("invite-editor", {
+        body: {
+          email: email,
+          action: action
+        }
+      });
+
+    if (error) {
+      let errorMessage = error.message;
 
       try {
+        const details = await error.context.json();
 
-        const { data, error } =
-          await client.functions.invoke("invite-editor", {
-            body: {
-              email: email
-            }
-          });
+        errorMessage =
+          details.error ||
+          details.message ||
+          errorMessage;
 
-        if (error) {
-          let errorMessage = error.message;
-
-          try {
-            const details = await error.context.json();
-
-            errorMessage =
-              details.error ||
-              details.message ||
-              errorMessage;
-
-          } catch {
-            // Keep the original error message
-          }
-
-          throw new Error(errorMessage);
-        }
-
-        if (!data || data.success !== true) {
-          throw new Error(
-            data?.error || "The invitation could not be completed."
-          );
-        }
-
-
-if (!data.emailOtp) {
-  throw new Error(
-    "The recovery code was not returned. Please check the Edge Function."
-  );
-}
-
-recoveryLinkInput.value = data.emailOtp;
-recoveryLinkContainer.hidden = false;
-
-
-message.textContent =
-  "Success! A password setup link has been generated for " +
-  email + ". Copy the link below and send it to the editor.";
-
-emailInput.value = "";
-
-      } catch (error) {
-
-        message.textContent =
-          "Invitation failed: " + error.message;
-
-      } finally {
-
-        inviteButton.disabled = false;
-        inviteButton.textContent = "Generate Password Link";
-
+      } catch {
+        // Keep the original error message
       }
 
-    });
+      throw new Error(errorMessage);
+    }
+
+    if (!data || data.success !== true) {
+      throw new Error(
+        data?.error || "The operation could not be completed."
+      );
+    }
+
+    if (!data.emailOtp) {
+      throw new Error(
+        "The verification code was not returned. Please check the Edge Function."
+      );
+    }
+
+    recoveryLinkInput.value = data.emailOtp;
+    recoveryLinkContainer.hidden = false;
+
+    if (action === "invite") {
+      message.textContent =
+        "Invitation code generated for " + email +
+        ". Send this code to the new editor.";
+    } else {
+      message.textContent =
+        "Password reset code generated for " + email +
+        ". Send this code to the editor.";
+    }
+
+    emailInput.value = "";
+
+  } catch (error) {
+
+    message.textContent =
+      "Operation failed: " + error.message;
+
+  } finally {
+
+    inviteButton.disabled = false;
+    recoveryButton.disabled = false;
+
+    inviteButton.textContent = "Invite New Editor";
+    recoveryButton.textContent = "Generate Password Reset Code";
+
+  }
+
+});
+
     copyLinkButton.addEventListener("click", async function() {
       try {
         await navigator.clipboard.writeText(
