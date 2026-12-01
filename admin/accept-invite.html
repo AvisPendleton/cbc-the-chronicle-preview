@@ -261,11 +261,14 @@ verifyButton.addEventListener("click", async function() {
   verifyButton.textContent = "Verifying...";
 
   try {
-    const { error } = await client.auth.verifyOtp({
-      email: email,
-      token: token,
-      type: "recovery"
-    });
+   const params = new URLSearchParams(window.location.search);
+const inviteMode = params.get("mode") === "invite";
+
+const { error } = await client.auth.verifyOtp({
+  email: email,
+  token: token,
+  type: inviteMode ? "invite" : "recovery"
+});
 
     if (error) {
       throw error;
